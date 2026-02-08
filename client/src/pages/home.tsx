@@ -2,7 +2,7 @@ import { useState, useRef, useEffect, useCallback } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
 import type { Message } from "@shared/schema";
-import { Send, Mic, Phone, Keyboard, X } from "lucide-react";
+import { Send, Mic, Phone, Keyboard, X, Plus, Image, FileText, Camera } from "lucide-react";
 
 function TypingIndicator() {
   return (
@@ -225,14 +225,62 @@ function VoiceMode({ onClose }: { onClose: () => void }) {
   );
 }
 
+function AttachmentMenu({ open, onClose, onSelect }: { open: boolean; onClose: () => void; onSelect: (type: string) => void }) {
+  if (!open) return null;
+
+  const options = [
+    { id: "camera", label: "Camera", icon: Camera, color: "#2563EB" },
+    { id: "photo", label: "Photo Library", icon: Image, color: "#059669" },
+    { id: "file", label: "File", icon: FileText, color: "#D97706" },
+  ];
+
+  return (
+    <>
+      <div className="fixed inset-0 z-10" onClick={onClose} />
+      <div
+        className="absolute bottom-full left-3 mb-2 z-20 rounded-xl overflow-hidden"
+        style={{
+          backgroundColor: "white",
+          border: "1px solid #E5E7EB",
+          boxShadow: "0 8px 24px rgba(0,0,0,0.12)",
+          minWidth: "180px",
+        }}
+      >
+        {options.map((opt, i) => (
+          <button
+            key={opt.id}
+            onClick={() => { onSelect(opt.id); onClose(); }}
+            className="w-full flex items-center gap-3 px-4 py-3 text-left transition-colors"
+            style={{
+              borderBottom: i < options.length - 1 ? "1px solid #F3F4F6" : "none",
+            }}
+            data-testid={`attach-${opt.id}`}
+          >
+            <div
+              className="w-8 h-8 rounded-full flex items-center justify-center shrink-0"
+              style={{ backgroundColor: `${opt.color}14` }}
+            >
+              <opt.icon className="w-4 h-4" style={{ color: opt.color }} />
+            </div>
+            <span className="text-sm font-medium" style={{ color: "#1F2937" }}>{opt.label}</span>
+          </button>
+        ))}
+      </div>
+    </>
+  );
+}
+
 export default function HomePage() {
   const queryClient = useQueryClient();
   const [inputText, setInputText] = useState("");
   const [voiceMode, setVoiceMode] = useState(false);
   const [isTyping, setIsTyping] = useState(false);
+  const [attachOpen, setAttachOpen] = useState(false);
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const messagesContainerRef = useRef<HTMLDivElement>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const cameraInputRef = useRef<HTMLInputElement>(null);
 
   const sessionId = localStorage.getItem("sessionId") || "";
   const patientName = localStorage.getItem("patientName") || "there";
@@ -277,6 +325,24 @@ export default function HomePage() {
 
   const handleChipSelect = (text: string) => {
     sendMutation.mutate(text);
+  };
+
+  const handleAttachment = (type: string) => {
+    if (type === "camera") {
+      cameraInputRef.current?.click();
+    } else if (type === "photo") {
+      fileInputRef.current?.click();
+    } else if (type === "file") {
+      fileInputRef.current?.click();
+    }
+  };
+
+  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      sendMutation.mutate(`[Attached: ${file.name}]`);
+    }
+    e.target.value = "";
   };
 
   const formatTime = (date: string | Date) => {
@@ -416,62 +482,97 @@ export default function HomePage() {
         <VoiceMode onClose={() => setVoiceMode(false)} />
       )}
 
+      <input
+        ref={fileInputRef}
+        type="file"
+        accept="image/*,.pdf,.doc,.docx"
+        className="hidden"
+        onChange={handleFileChange}
+        data-testid="input-file"
+      />
+      <input
+        ref={cameraInputRef}
+        type="file"
+        accept="image/*"
+        capture="environment"
+        className="hidden"
+        onChange={handleFileChange}
+        data-testid="input-camera"
+      />
+
       <div
-        className="shrink-0 flex items-center gap-3 px-4"
+        className="shrink-0 flex items-center gap-2 px-3 relative"
         style={{
-          height: "65px",
+          height: "60px",
           borderTop: "1px solid #E5E7EB",
           backgroundColor: "white",
         }}
       >
-        <button
-          onClick={() => setVoiceMode(true)}
-          className="w-11 h-11 rounded-full flex items-center justify-center shrink-0 transition-all"
-          style={{
-            border: "2px solid #2563EB",
-            color: "#2563EB",
-            backgroundColor: "transparent",
-          }}
-          data-testid="button-mic"
-        >
-          <Mic className="w-5 h-5" />
-        </button>
-
-        <input
-          ref={inputRef}
-          type="text"
-          placeholder="Ask your agent anything..."
-          value={inputText}
-          onChange={(e) => setInputText(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === "Enter" && !e.shiftKey) {
-              e.preventDefault();
-              handleSend();
-            }
-          }}
-          className="flex-1 h-11 px-3 text-[15px] rounded-md outline-none transition-all"
-          style={{
-            border: "1px solid #E5E7EB",
-            color: "#1F2937",
-          }}
-          data-testid="input-message"
+        <AttachmentMenu
+          open={attachOpen}
+          onClose={() => setAttachOpen(false)}
+          onSelect={handleAttachment}
         />
 
         <button
-          onClick={handleSend}
-          disabled={!inputText.trim()}
-          className="w-11 h-11 flex items-center justify-center shrink-0 transition-all"
+          onClick={() => setAttachOpen(!attachOpen)}
+          className="w-9 h-9 rounded-full flex items-center justify-center shrink-0 transition-all"
           style={{
-            color: inputText.trim() ? "#2563EB" : "#9CA3AF",
-            cursor: inputText.trim() ? "pointer" : "not-allowed",
-            opacity: inputText.trim() ? 1 : 0.5,
-            backgroundColor: "transparent",
-            border: "none",
+            backgroundColor: attachOpen ? "#2563EB" : "#F3F4F6",
+            color: attachOpen ? "white" : "#6B7280",
           }}
-          data-testid="button-send"
+          data-testid="button-attach"
         >
-          <Send className="w-5 h-5" />
+          <Plus className="w-5 h-5" style={{ transform: attachOpen ? "rotate(45deg)" : "none", transition: "transform 200ms" }} />
         </button>
+
+        <div
+          className="flex-1 flex items-center h-10 rounded-full px-3"
+          style={{ backgroundColor: "#F3F4F6" }}
+        >
+          <input
+            ref={inputRef}
+            type="text"
+            placeholder="Ask anything..."
+            value={inputText}
+            onChange={(e) => setInputText(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" && !e.shiftKey) {
+                e.preventDefault();
+                handleSend();
+              }
+            }}
+            className="flex-1 bg-transparent text-[15px] outline-none"
+            style={{ color: "#1F2937" }}
+            data-testid="input-message"
+          />
+        </div>
+
+        {inputText.trim() ? (
+          <button
+            onClick={handleSend}
+            className="w-9 h-9 rounded-full flex items-center justify-center shrink-0 transition-all"
+            style={{
+              backgroundColor: "#2563EB",
+              color: "white",
+            }}
+            data-testid="button-send"
+          >
+            <Send className="w-4 h-4" />
+          </button>
+        ) : (
+          <button
+            onClick={() => setVoiceMode(true)}
+            className="w-9 h-9 rounded-full flex items-center justify-center shrink-0 transition-all"
+            style={{
+              backgroundColor: "#2563EB",
+              color: "white",
+            }}
+            data-testid="button-mic"
+          >
+            <Mic className="w-4 h-4" />
+          </button>
+        )}
       </div>
 
       <style>{`

@@ -10,17 +10,20 @@ import HomePage from "@/pages/home";
 import TrendsPage from "@/pages/trends";
 import RecordsPage from "@/pages/records";
 import SettingsPage from "@/pages/settings";
-import { Menu, X, ChevronRight, MessageSquare, TrendingUp, FolderSync } from "lucide-react";
+import { Menu, X, ChevronRight, MessageSquare, TrendingUp, FolderSync, Settings } from "lucide-react";
 
 function HamburgerMenu({ open, onClose, onNavigate }: { open: boolean; onClose: () => void; onNavigate: (path: string) => void }) {
   useEffect(() => {
     if (open) {
       document.body.style.overflow = "hidden";
+      const handleKey = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
+      document.addEventListener("keydown", handleKey);
+      return () => { document.body.style.overflow = ""; document.removeEventListener("keydown", handleKey); };
     } else {
       document.body.style.overflow = "";
     }
     return () => { document.body.style.overflow = ""; };
-  }, [open]);
+  }, [open, onClose]);
 
   return (
     <>
@@ -34,17 +37,17 @@ function HamburgerMenu({ open, onClose, onNavigate }: { open: boolean; onClose: 
         onClick={onClose}
       />
       <div
-        className="fixed top-0 right-0 h-full z-50 flex flex-col transition-transform"
+        className="fixed top-0 left-0 h-full z-50 flex flex-col transition-transform"
         style={{
           width: "min(280px, 85vw)",
           backgroundColor: "white",
-          borderLeft: "1px solid #E2E8F0",
-          transform: open ? "translateX(0)" : "translateX(100%)",
+          borderRight: "1px solid #E2E8F0",
+          transform: open ? "translateX(0)" : "translateX(-100%)",
           transitionDuration: "300ms",
           transitionTimingFunction: "ease",
         }}
       >
-        <div className="p-4">
+        <div className="p-4 flex justify-end">
           <button onClick={onClose} className="w-11 h-11 flex items-center justify-center" data-testid="button-close-menu">
             <X className="w-6 h-6" style={{ color: "#1E3A5F" }} />
           </button>
@@ -78,7 +81,7 @@ function HamburgerMenu({ open, onClose, onNavigate }: { open: boolean; onClose: 
   );
 }
 
-function TabNavigation({ activeTab, onTabChange }: { activeTab: string; onTabChange: (tab: string) => void }) {
+function BottomTabNavigation({ activeTab, onTabChange }: { activeTab: string; onTabChange: (tab: string) => void }) {
   const tabs = [
     { id: "agent", label: "Agent", icon: MessageSquare },
     { id: "trends", label: "Trends", icon: TrendingUp },
@@ -88,26 +91,26 @@ function TabNavigation({ activeTab, onTabChange }: { activeTab: string; onTabCha
   return (
     <div
       className="flex shrink-0"
-      style={{ borderBottom: "1px solid #E2E8F0", backgroundColor: "white" }}
+      style={{ borderTop: "1px solid #E2E8F0", backgroundColor: "white" }}
     >
       {tabs.map((tab) => (
         <button
           key={tab.id}
           onClick={() => onTabChange(tab.id)}
-          className="flex-1 flex items-center justify-center gap-1.5 py-3 text-sm font-semibold transition-colors relative"
+          className="flex-1 flex flex-col items-center justify-center gap-0.5 py-2 text-[11px] font-semibold transition-colors relative"
           style={{
-            color: activeTab === tab.id ? "#1E3A5F" : "#64748B",
+            color: activeTab === tab.id ? "#2563EB" : "#94A3B8",
           }}
           data-testid={`tab-${tab.id}`}
         >
-          <tab.icon className="w-4 h-4" />
-          {tab.label}
           {activeTab === tab.id && (
             <div
-              className="absolute bottom-0 left-0 right-0 h-[3px]"
+              className="absolute top-0 left-3 right-3 h-[3px] rounded-b"
               style={{ backgroundColor: "#2563EB" }}
             />
           )}
+          <tab.icon className="w-5 h-5" />
+          {tab.label}
         </button>
       ))}
     </div>
@@ -132,30 +135,31 @@ function MainApp() {
       <header
         className="flex items-center justify-between px-4 shrink-0"
         style={{
-          height: "56px",
+          height: "52px",
           backgroundColor: "white",
           borderBottom: "1px solid #E2E8F0",
         }}
       >
-        <span className="text-lg font-semibold" style={{ color: "#1E3A5F" }} data-testid="text-brand">
-          Stone
-        </span>
         <button
-          onClick={() => setMenuOpen(true)}
+          onClick={() => setMenuOpen(prev => !prev)}
           className="w-11 h-11 flex items-center justify-center"
           data-testid="button-hamburger"
         >
           <Menu className="w-6 h-6" style={{ color: "#1E3A5F" }} />
         </button>
+        <span className="text-lg font-semibold" style={{ color: "#1E3A5F" }} data-testid="text-brand">
+          Stone
+        </span>
+        <div className="w-11" />
       </header>
-
-      <TabNavigation activeTab={activeTab} onTabChange={setActiveTab} />
 
       <main className="flex-1 overflow-hidden">
         {activeTab === "agent" && <HomePage />}
         {activeTab === "trends" && <TrendsPage />}
         {activeTab === "records" && <RecordsPage />}
       </main>
+
+      <BottomTabNavigation activeTab={activeTab} onTabChange={setActiveTab} />
 
       <HamburgerMenu
         open={menuOpen}
