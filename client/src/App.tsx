@@ -1,19 +1,196 @@
-import { Switch, Route } from "wouter";
+import { useState, useEffect } from "react";
+import { Switch, Route, useLocation } from "wouter";
 import { queryClient } from "./lib/queryClient";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import NotFound from "@/pages/not-found";
+import OnboardingPage from "@/pages/onboarding";
+import HomePage from "@/pages/home";
+import TrendsPage from "@/pages/trends";
+import RecordsPage from "@/pages/records";
+import SettingsPage from "@/pages/settings";
+import { Menu, X, ChevronRight, MessageSquare, TrendingUp, FolderSync } from "lucide-react";
+
+function HamburgerMenu({ open, onClose, onNavigate }: { open: boolean; onClose: () => void; onNavigate: (path: string) => void }) {
+  useEffect(() => {
+    if (open) {
+      document.body.style.overflow = "hidden";
+    } else {
+      document.body.style.overflow = "";
+    }
+    return () => { document.body.style.overflow = ""; };
+  }, [open]);
+
+  return (
+    <>
+      <div
+        className="fixed inset-0 z-40 transition-opacity"
+        style={{
+          backgroundColor: "rgba(0,0,0,0.5)",
+          opacity: open ? 1 : 0,
+          pointerEvents: open ? "auto" : "none",
+        }}
+        onClick={onClose}
+      />
+      <div
+        className="fixed top-0 right-0 h-full z-50 flex flex-col transition-transform"
+        style={{
+          width: "min(280px, 85vw)",
+          backgroundColor: "white",
+          borderLeft: "1px solid #E2E8F0",
+          transform: open ? "translateX(0)" : "translateX(100%)",
+          transitionDuration: "300ms",
+          transitionTimingFunction: "ease",
+        }}
+      >
+        <div className="p-4">
+          <button onClick={onClose} className="w-11 h-11 flex items-center justify-center" data-testid="button-close-menu">
+            <X className="w-6 h-6" style={{ color: "#1E3A5F" }} />
+          </button>
+        </div>
+
+        <div className="px-4 flex-1">
+          <button
+            onClick={() => { onNavigate("settings"); onClose(); }}
+            className="w-full flex items-center justify-between py-3"
+            data-testid="menu-settings"
+          >
+            <span className="text-base font-semibold" style={{ color: "#1E3A5F" }}>Profile & Settings</span>
+            <ChevronRight className="w-5 h-5" style={{ color: "#9CA3AF" }} />
+          </button>
+
+          <button
+            onClick={onClose}
+            className="w-full flex items-center justify-between py-3"
+            data-testid="menu-help"
+          >
+            <span className="text-base font-semibold" style={{ color: "#1E3A5F" }}>Help</span>
+            <ChevronRight className="w-5 h-5" style={{ color: "#9CA3AF" }} />
+          </button>
+        </div>
+
+        <div className="p-4 text-center">
+          <p className="text-xs" style={{ color: "#64748B" }}>Powered by MedGemma</p>
+        </div>
+      </div>
+    </>
+  );
+}
+
+function TabNavigation({ activeTab, onTabChange }: { activeTab: string; onTabChange: (tab: string) => void }) {
+  const tabs = [
+    { id: "agent", label: "Agent", icon: MessageSquare },
+    { id: "trends", label: "Trends", icon: TrendingUp },
+    { id: "records", label: "Records", icon: FolderSync },
+  ];
+
+  return (
+    <div
+      className="flex shrink-0"
+      style={{ borderBottom: "1px solid #E2E8F0", backgroundColor: "white" }}
+    >
+      {tabs.map((tab) => (
+        <button
+          key={tab.id}
+          onClick={() => onTabChange(tab.id)}
+          className="flex-1 flex items-center justify-center gap-1.5 py-3 text-sm font-semibold transition-colors relative"
+          style={{
+            color: activeTab === tab.id ? "#1E3A5F" : "#64748B",
+          }}
+          data-testid={`tab-${tab.id}`}
+        >
+          <tab.icon className="w-4 h-4" />
+          {tab.label}
+          {activeTab === tab.id && (
+            <div
+              className="absolute bottom-0 left-0 right-0 h-[3px]"
+              style={{ backgroundColor: "#2563EB" }}
+            />
+          )}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+function MainApp() {
+  const [activeTab, setActiveTab] = useState("agent");
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [showSettings, setShowSettings] = useState(false);
+
+  if (showSettings) {
+    return (
+      <div className="h-screen flex flex-col max-w-[420px] mx-auto" style={{ backgroundColor: "white" }}>
+        <SettingsPage onBack={() => setShowSettings(false)} />
+      </div>
+    );
+  }
+
+  return (
+    <div className="h-screen flex flex-col max-w-[420px] mx-auto" style={{ backgroundColor: "white" }}>
+      <header
+        className="flex items-center justify-between px-4 shrink-0"
+        style={{
+          height: "56px",
+          backgroundColor: "white",
+          borderBottom: "1px solid #E2E8F0",
+        }}
+      >
+        <span className="text-lg font-semibold" style={{ color: "#1E3A5F" }} data-testid="text-brand">
+          Stone
+        </span>
+        <button
+          onClick={() => setMenuOpen(true)}
+          className="w-11 h-11 flex items-center justify-center"
+          data-testid="button-hamburger"
+        >
+          <Menu className="w-6 h-6" style={{ color: "#1E3A5F" }} />
+        </button>
+      </header>
+
+      <TabNavigation activeTab={activeTab} onTabChange={setActiveTab} />
+
+      <main className="flex-1 overflow-hidden">
+        {activeTab === "agent" && <HomePage />}
+        {activeTab === "trends" && <TrendsPage />}
+        {activeTab === "records" && <RecordsPage />}
+      </main>
+
+      <HamburgerMenu
+        open={menuOpen}
+        onClose={() => setMenuOpen(false)}
+        onNavigate={(path) => {
+          if (path === "settings") setShowSettings(true);
+        }}
+      />
+    </div>
+  );
+}
 
 function Router() {
   return (
     <Switch>
-      {/* Add pages below */}
-      {/* <Route path="/" component={Home}/> */}
-      {/* Fallback to 404 */}
+      <Route path="/onboard" component={OnboardingPage} />
+      <Route path="/" component={AuthenticatedRoute} />
       <Route component={NotFound} />
     </Switch>
   );
+}
+
+function AuthenticatedRoute() {
+  const sessionId = localStorage.getItem("sessionId");
+  const [, setLocation] = useLocation();
+
+  useEffect(() => {
+    if (!sessionId) {
+      setLocation("/onboard");
+    }
+  }, [sessionId, setLocation]);
+
+  if (!sessionId) return null;
+
+  return <MainApp />;
 }
 
 function App() {
