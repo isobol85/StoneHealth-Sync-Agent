@@ -28,7 +28,7 @@ const MOCK_INFLUENCES: InfluenceItem[] = [
   { id: "salt", label: "Salt", value: "220 mEq/day", status: "high", icon: BeakerIcon },
   { id: "calcium", label: "Calcium", value: "180 mg/day", status: "good", note: "Don't avoid dietary calcium*", icon: Milk },
   { id: "oxalate", label: "Oxalate", value: "52 mg/day", status: "high", icon: Salad },
-  { id: "protein", label: "Protein", value: "16 g/day", status: "caution", icon: Drumstick },
+  { id: "animal_protein", label: "Animal Protein", value: "Elevated", status: "caution", note: "Based on urinary markers (UUN, sulfate, ammonium)", icon: Drumstick },
 ];
 
 function getRiskLevel(value: number, low: number, high: number): "low" | "moderate" | "high" {
