@@ -10,7 +10,7 @@ import HomePage from "@/pages/home";
 import TrendsPage from "@/pages/trends";
 import RecordsPage from "@/pages/records";
 import SettingsPage from "@/pages/settings";
-import { Menu, X, ChevronRight, MessageSquare, TrendingUp, FolderSync, Settings } from "lucide-react";
+import { Menu, X, ChevronRight, MessageSquare, TrendingUp, FolderSync, Settings, SquarePen, Clock } from "lucide-react";
 
 function HamburgerMenu({ open, onClose, onNavigate }: { open: boolean; onClose: () => void; onNavigate: (path: string) => void }) {
   useEffect(() => {
@@ -47,34 +47,65 @@ function HamburgerMenu({ open, onClose, onNavigate }: { open: boolean; onClose: 
           transitionTimingFunction: "ease",
         }}
       >
-        <div className="p-4 flex justify-end">
-          <button onClick={onClose} className="w-11 h-11 flex items-center justify-center" data-testid="button-close-menu">
-            <X className="w-6 h-6" style={{ color: "#1E3A5F" }} />
+        <div className="p-4 flex items-center justify-between">
+          <button onClick={onClose} className="w-9 h-9 flex items-center justify-center" data-testid="button-close-menu">
+            <X className="w-5 h-5" style={{ color: "#1E3A5F" }} />
+          </button>
+          <button
+            onClick={() => { onNavigate("newchat"); onClose(); }}
+            className="w-9 h-9 flex items-center justify-center rounded-lg"
+            style={{ backgroundColor: "#EFF6FF" }}
+            data-testid="button-new-chat"
+          >
+            <SquarePen className="w-[18px] h-[18px]" style={{ color: "#2563EB" }} />
           </button>
         </div>
 
-        <div className="px-4 flex-1">
+        <div className="px-4 flex-1 overflow-y-auto">
+          <p className="text-[11px] font-bold uppercase tracking-wider mb-2" style={{ color: "#9CA3AF" }}>
+            Chat History
+          </p>
+
+          {[
+            { id: "current", label: "Current conversation", time: "Now", active: true },
+            { id: "h1", label: "Oxalate food questions", time: "Yesterday" },
+            { id: "h2", label: "Lab results review", time: "Feb 5" },
+            { id: "h3", label: "Medication side effects", time: "Feb 2" },
+            { id: "h4", label: "Diet plan discussion", time: "Jan 28" },
+          ].map((chat) => (
+            <button
+              key={chat.id}
+              onClick={onClose}
+              className="w-full flex items-start gap-3 py-2.5 text-left"
+              data-testid={`chat-history-${chat.id}`}
+            >
+              <MessageSquare className="w-4 h-4 mt-0.5 shrink-0" style={{ color: chat.active ? "#2563EB" : "#9CA3AF" }} />
+              <div className="flex-1 min-w-0">
+                <p
+                  className="text-sm truncate"
+                  style={{ color: chat.active ? "#1E3A5F" : "#4B5563", fontWeight: chat.active ? 600 : 400 }}
+                >
+                  {chat.label}
+                </p>
+                <p className="text-[11px]" style={{ color: "#9CA3AF" }}>{chat.time}</p>
+              </div>
+            </button>
+          ))}
+        </div>
+
+        <div className="px-4 pb-2" style={{ borderTop: "1px solid #F3F4F6" }}>
           <button
             onClick={() => { onNavigate("settings"); onClose(); }}
-            className="w-full flex items-center justify-between py-3"
+            className="w-full flex items-center gap-3 py-3"
             data-testid="menu-settings"
           >
-            <span className="text-base font-semibold" style={{ color: "#1E3A5F" }}>Profile & Settings</span>
-            <ChevronRight className="w-5 h-5" style={{ color: "#9CA3AF" }} />
-          </button>
-
-          <button
-            onClick={onClose}
-            className="w-full flex items-center justify-between py-3"
-            data-testid="menu-help"
-          >
-            <span className="text-base font-semibold" style={{ color: "#1E3A5F" }}>Help</span>
-            <ChevronRight className="w-5 h-5" style={{ color: "#9CA3AF" }} />
+            <Settings className="w-4 h-4" style={{ color: "#6B7280" }} />
+            <span className="text-sm font-medium" style={{ color: "#4B5563" }}>Settings</span>
           </button>
         </div>
 
-        <div className="p-4 text-center">
-          <p className="text-xs" style={{ color: "#64748B" }}>Powered by MedGemma</p>
+        <div className="px-4 pb-4 text-center">
+          <p className="text-[10px]" style={{ color: "#94A3B8" }}>Powered by MedGemma</p>
         </div>
       </div>
     </>

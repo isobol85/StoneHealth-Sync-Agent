@@ -18,21 +18,6 @@ function TypingIndicator() {
   );
 }
 
-function ConnectionDot({ status }: { status: "connected" | "connecting" | "disconnected" }) {
-  const colors = {
-    connected: "#059669",
-    connecting: "#EAB308",
-    disconnected: "#DC2626",
-  };
-  return (
-    <span
-      className={`inline-block w-2 h-2 rounded-full ${status === "connecting" ? "animate-pulse" : ""}`}
-      style={{ backgroundColor: colors[status] }}
-      data-testid="status-connection"
-    />
-  );
-}
-
 interface CardData {
   icon?: string;
   title?: string;
@@ -367,16 +352,6 @@ export default function HomePage() {
 
   return (
     <div className="flex flex-col h-full relative">
-      <div
-        className="flex items-center justify-between px-4 shrink-0"
-        style={{ height: "40px", borderBottom: "1px solid #E5E7EB", backgroundColor: "white" }}
-      >
-        <span className="text-base font-semibold" style={{ color: "#1E3A5F" }} data-testid="text-agent-name">
-          Stone
-        </span>
-        <ConnectionDot status="connected" />
-      </div>
-
       <div
         ref={messagesContainerRef}
         className="flex-1 overflow-y-auto p-4 pb-5"
