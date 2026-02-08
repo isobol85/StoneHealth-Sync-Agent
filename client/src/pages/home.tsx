@@ -501,9 +501,8 @@ export default function HomePage() {
       />
 
       <div
-        className="shrink-0 flex items-center gap-2 px-3 relative"
+        className="shrink-0 px-3 py-2 relative"
         style={{
-          height: "60px",
           borderTop: "1px solid #E5E7EB",
           backgroundColor: "white",
         }}
@@ -514,65 +513,69 @@ export default function HomePage() {
           onSelect={handleAttachment}
         />
 
-        <button
-          onClick={() => setAttachOpen(!attachOpen)}
-          className="w-9 h-9 rounded-full flex items-center justify-center shrink-0 transition-all"
-          style={{
-            backgroundColor: attachOpen ? "#2563EB" : "#F3F4F6",
-            color: attachOpen ? "white" : "#6B7280",
-          }}
-          data-testid="button-attach"
-        >
-          <Plus className="w-5 h-5" style={{ transform: attachOpen ? "rotate(45deg)" : "none", transition: "transform 200ms" }} />
-        </button>
-
-        <div
-          className="flex-1 flex items-center h-10 rounded-full px-3"
-          style={{ backgroundColor: "#F3F4F6" }}
-        >
-          <input
-            ref={inputRef}
-            type="text"
-            placeholder="Ask anything..."
-            value={inputText}
-            onChange={(e) => setInputText(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === "Enter" && !e.shiftKey) {
-                e.preventDefault();
-                handleSend();
-              }
+        <div className="flex items-center gap-2">
+          <button
+            onClick={() => setAttachOpen(!attachOpen)}
+            className="w-9 h-9 rounded-full flex items-center justify-center shrink-0 transition-all"
+            style={{
+              backgroundColor: attachOpen ? "#2563EB" : "#F3F4F6",
+              color: attachOpen ? "white" : "#6B7280",
             }}
-            className="flex-1 bg-transparent text-[15px] outline-none"
-            style={{ color: "#1F2937" }}
-            data-testid="input-message"
-          />
+            data-testid="button-attach"
+          >
+            <Plus className="w-5 h-5" style={{ transform: attachOpen ? "rotate(45deg)" : "none", transition: "transform 200ms" }} />
+          </button>
+
+          <div
+            className="flex-1 flex items-center h-10 rounded-full px-3"
+            style={{ backgroundColor: "#F3F4F6" }}
+          >
+            <input
+              ref={inputRef}
+              type="text"
+              placeholder="Type a message..."
+              value={inputText}
+              onChange={(e) => setInputText(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" && !e.shiftKey) {
+                  e.preventDefault();
+                  handleSend();
+                }
+              }}
+              className="flex-1 bg-transparent text-[15px] outline-none"
+              style={{ color: "#1F2937" }}
+              data-testid="input-message"
+            />
+          </div>
+
+          {inputText.trim() && (
+            <button
+              onClick={handleSend}
+              className="w-9 h-9 rounded-full flex items-center justify-center shrink-0 transition-all"
+              style={{
+                backgroundColor: "#2563EB",
+                color: "white",
+              }}
+              data-testid="button-send"
+            >
+              <Send className="w-4 h-4" />
+            </button>
+          )}
         </div>
 
-        {inputText.trim() ? (
-          <button
-            onClick={handleSend}
-            className="w-9 h-9 rounded-full flex items-center justify-center shrink-0 transition-all"
-            style={{
-              backgroundColor: "#2563EB",
-              color: "white",
-            }}
-            data-testid="button-send"
-          >
-            <Send className="w-4 h-4" />
-          </button>
-        ) : (
-          <button
-            onClick={() => setVoiceMode(true)}
-            className="w-9 h-9 rounded-full flex items-center justify-center shrink-0 transition-all"
-            style={{
-              backgroundColor: "#2563EB",
-              color: "white",
-            }}
-            data-testid="button-mic"
-          >
-            <Mic className="w-4 h-4" />
-          </button>
-        )}
+        <button
+          onClick={() => setVoiceMode(true)}
+          className="w-full flex items-center justify-center gap-2 mt-2 py-3 rounded-full transition-all"
+          style={{
+            background: "linear-gradient(135deg, #2563EB 0%, #1D4ED8 100%)",
+            color: "white",
+            boxShadow: "0 2px 8px rgba(37, 99, 235, 0.3)",
+          }}
+          data-testid="button-mic"
+        >
+          <Mic className="w-5 h-5" />
+          <span className="text-[15px] font-semibold">Talk to Agent</span>
+        </button>
       </div>
 
       <style>{`
