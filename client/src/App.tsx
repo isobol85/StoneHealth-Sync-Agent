@@ -10,9 +10,27 @@ import HomePage from "@/pages/home";
 import TrendsPage from "@/pages/trends";
 import RecordsPage from "@/pages/records";
 import SettingsPage from "@/pages/settings";
-import { Menu, X, ChevronRight, MessageSquare, TrendingUp, FolderSync, Settings, SquarePen, Clock } from "lucide-react";
+import { Menu, X, ChevronRight, MessageSquare, TrendingUp, FolderSync, Settings, SquarePen, Clock, Search } from "lucide-react";
+
+const CHAT_HISTORY = [
+  { id: "current", label: "Current conversation", time: "Now", active: true },
+  { id: "h1", label: "Oxalate food questions", time: "Yesterday" },
+  { id: "h2", label: "Lab results review", time: "Feb 5" },
+  { id: "h3", label: "Medication side effects", time: "Feb 2" },
+  { id: "h4", label: "Diet plan discussion", time: "Jan 28" },
+];
 
 function HamburgerMenu({ open, onClose, onNavigate }: { open: boolean; onClose: () => void; onNavigate: (path: string) => void }) {
+  const [searchQuery, setSearchQuery] = useState("");
+
+  const filteredChats = CHAT_HISTORY.filter((chat) =>
+    chat.label.toLowerCase().includes(searchQuery.toLowerCase())
+  );
+
+  useEffect(() => {
+    if (!open) setSearchQuery("");
+  }, [open]);
+
   useEffect(() => {
     if (open) {
       document.body.style.overflow = "hidden";
@@ -61,36 +79,57 @@ function HamburgerMenu({ open, onClose, onNavigate }: { open: boolean; onClose: 
           </button>
         </div>
 
+        <div className="px-4 mb-3">
+          <div
+            className="flex items-center gap-2 h-9 px-3 rounded-lg"
+            style={{ backgroundColor: "#F3F4F6" }}
+          >
+            <Search className="w-4 h-4 shrink-0" style={{ color: "#9CA3AF" }} />
+            <input
+              type="text"
+              placeholder="Search chats..."
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              className="flex-1 bg-transparent text-sm outline-none"
+              style={{ color: "#1F2937" }}
+              data-testid="input-search-chats"
+            />
+            {searchQuery && (
+              <button onClick={() => setSearchQuery("")} className="shrink-0" data-testid="button-clear-search">
+                <X className="w-3.5 h-3.5" style={{ color: "#9CA3AF" }} />
+              </button>
+            )}
+          </div>
+        </div>
+
         <div className="px-4 flex-1 overflow-y-auto">
           <p className="text-[11px] font-bold uppercase tracking-wider mb-2" style={{ color: "#9CA3AF" }}>
-            Chat History
+            {searchQuery ? "Results" : "Chat History"}
           </p>
 
-          {[
-            { id: "current", label: "Current conversation", time: "Now", active: true },
-            { id: "h1", label: "Oxalate food questions", time: "Yesterday" },
-            { id: "h2", label: "Lab results review", time: "Feb 5" },
-            { id: "h3", label: "Medication side effects", time: "Feb 2" },
-            { id: "h4", label: "Diet plan discussion", time: "Jan 28" },
-          ].map((chat) => (
-            <button
-              key={chat.id}
-              onClick={onClose}
-              className="w-full flex items-start gap-3 py-2.5 text-left"
-              data-testid={`chat-history-${chat.id}`}
-            >
-              <MessageSquare className="w-4 h-4 mt-0.5 shrink-0" style={{ color: chat.active ? "#2563EB" : "#9CA3AF" }} />
-              <div className="flex-1 min-w-0">
-                <p
-                  className="text-sm truncate"
-                  style={{ color: chat.active ? "#1E3A5F" : "#4B5563", fontWeight: chat.active ? 600 : 400 }}
-                >
-                  {chat.label}
-                </p>
-                <p className="text-[11px]" style={{ color: "#9CA3AF" }}>{chat.time}</p>
-              </div>
-            </button>
-          ))}
+          {filteredChats.length === 0 ? (
+            <p className="text-sm py-4 text-center" style={{ color: "#9CA3AF" }}>No chats found</p>
+          ) : (
+            filteredChats.map((chat) => (
+              <button
+                key={chat.id}
+                onClick={onClose}
+                className="w-full flex items-start gap-3 py-2.5 text-left"
+                data-testid={`chat-history-${chat.id}`}
+              >
+                <MessageSquare className="w-4 h-4 mt-0.5 shrink-0" style={{ color: chat.active ? "#2563EB" : "#9CA3AF" }} />
+                <div className="flex-1 min-w-0">
+                  <p
+                    className="text-sm truncate"
+                    style={{ color: chat.active ? "#1E3A5F" : "#4B5563", fontWeight: chat.active ? 600 : 400 }}
+                  >
+                    {chat.label}
+                  </p>
+                  <p className="text-[11px]" style={{ color: "#9CA3AF" }}>{chat.time}</p>
+                </div>
+              </button>
+            ))
+          )}
         </div>
 
         <div className="px-4 pb-2" style={{ borderTop: "1px solid #F3F4F6" }}>
