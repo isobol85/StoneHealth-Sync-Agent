@@ -1,300 +1,212 @@
-import { useState } from "react";
-import { useQuery } from "@tanstack/react-query";
-import { LineChart, Line, XAxis, YAxis, Tooltip, ReferenceArea, ResponsiveContainer, CartesianGrid } from "recharts";
-import { Activity } from "lucide-react";
+import { Droplets, BeakerIcon, Milk, Salad, Drumstick, ChevronRight, Info } from "lucide-react";
 
-interface MetricConfig {
-  key: string;
+interface RiskData {
   label: string;
-  unit: string;
-  targetMin: number;
-  targetMax: number;
-  group: string;
-}
-
-const METRIC_GROUPS = [
-  { id: "supersaturations", label: "Supersaturations" },
-  { id: "urinary", label: "Urinary Chemistries" },
-  { id: "protein", label: "Protein Markers" },
-];
-
-const METRICS: MetricConfig[] = [
-  { key: "ss_caox", label: "SS CaOx", unit: "DG", targetMin: 0, targetMax: 2, group: "supersaturations" },
-  { key: "ss_caphos", label: "SS CaP", unit: "DG", targetMin: 0, targetMax: 1, group: "supersaturations" },
-  { key: "ss_ua", label: "SS UA", unit: "DG", targetMin: 0, targetMax: 1, group: "supersaturations" },
-  { key: "citrate", label: "Citrate", unit: "mg/day", targetMin: 320, targetMax: 640, group: "urinary" },
-  { key: "oxalate", label: "Oxalate", unit: "mg/day", targetMin: 10, targetMax: 40, group: "urinary" },
-  { key: "calcium", label: "Calcium", unit: "mg/day", targetMin: 100, targetMax: 300, group: "urinary" },
-  { key: "sodium", label: "Sodium", unit: "mEq/day", targetMin: 50, targetMax: 150, group: "urinary" },
-  { key: "ph", label: "pH", unit: "", targetMin: 6.0, targetMax: 7.0, group: "urinary" },
-  { key: "volume", label: "Volume", unit: "L/day", targetMin: 2.0, targetMax: 3.0, group: "urinary" },
-  { key: "uun", label: "UUN", unit: "g/day", targetMin: 6, targetMax: 14, group: "protein" },
-  { key: "sulfate", label: "Sulfate", unit: "mEq/day", targetMin: 15, targetMax: 30, group: "protein" },
-  { key: "ammonium", label: "Ammonium", unit: "mEq/day", targetMin: 15, targetMax: 40, group: "protein" },
-  { key: "phosphorus", label: "Phosphorus", unit: "mg/day", targetMin: 600, targetMax: 1100, group: "protein" },
-];
-
-interface LabDataPoint {
-  date: string;
   value: number;
-}
-
-interface LabData {
-  metric: string;
+  low: number;
+  high: number;
   unit: string;
-  targetMin: number;
-  targetMax: number;
-  dataPoints: LabDataPoint[];
-  interventions: { date: string; label: string }[];
-  annotation: string;
 }
 
-function CustomTooltip({ active, payload }: any) {
-  if (!active || !payload?.length) return null;
-  const data = payload[0].payload;
+const MOCK_RISKS: RiskData[] = [
+  { label: "Calcium Oxalate", value: 8.2, low: 1, high: 4, unit: "DG" },
+  { label: "Calcium Phosphate", value: 1.4, low: 0.5, high: 2, unit: "DG" },
+  { label: "Uric Acid", value: 2.8, low: 0, high: 2, unit: "DG" },
+];
+
+interface InfluenceItem {
+  id: string;
+  label: string;
+  value: string;
+  status: "good" | "caution" | "high";
+  note?: string;
+  icon: typeof Droplets;
+}
+
+const MOCK_INFLUENCES: InfluenceItem[] = [
+  { id: "volume", label: "Volume", value: "1.4 L/day", status: "caution", icon: Droplets },
+  { id: "salt", label: "Salt", value: "220 mEq/day", status: "high", icon: BeakerIcon },
+  { id: "calcium", label: "Calcium", value: "180 mg/day", status: "good", note: "Don't avoid dietary calcium*", icon: Milk },
+  { id: "oxalate", label: "Oxalate", value: "52 mg/day", status: "high", icon: Salad },
+  { id: "protein", label: "Protein", value: "16 g/day", status: "caution", icon: Drumstick },
+];
+
+function getRiskLevel(value: number, low: number, high: number): "low" | "moderate" | "high" {
+  if (value <= low) return "low";
+  if (value <= high) return "moderate";
+  return "high";
+}
+
+function getRiskColor(level: "low" | "moderate" | "high") {
+  if (level === "low") return "#16A34A";
+  if (level === "moderate") return "#EAB308";
+  return "#DC2626";
+}
+
+function getRiskLabel(level: "low" | "moderate" | "high") {
+  if (level === "low") return "Low";
+  if (level === "moderate") return "Moderate";
+  return "High";
+}
+
+function getStatusColor(status: "good" | "caution" | "high") {
+  if (status === "good") return "#16A34A";
+  if (status === "caution") return "#EAB308";
+  return "#DC2626";
+}
+
+function getStatusLabel(status: "good" | "caution" | "high") {
+  if (status === "good") return "On track";
+  if (status === "caution") return "Needs attention";
+  return "Out of range";
+}
+
+function RiskBar({ risk }: { risk: RiskData }) {
+  const level = getRiskLevel(risk.value, risk.low, risk.high);
+  const color = getRiskColor(level);
+  const label = getRiskLabel(level);
+
+  const maxVal = risk.high * 2.5;
+  const lowPct = (risk.low / maxVal) * 100;
+  const highPct = (risk.high / maxVal) * 100;
+  const valuePct = Math.min((risk.value / maxVal) * 100, 97);
+
   return (
-    <div
-      className="rounded-md p-2 px-3 text-xs"
-      style={{
-        backgroundColor: "white",
-        border: "1px solid #E5E7EB",
-        boxShadow: "0 4px 12px rgba(0, 0, 0, 0.1)",
-        color: "#1F2937",
-      }}
-    >
-      <p className="font-semibold">{data.displayValue}{data.unit ? ` ${data.unit}` : ""}</p>
-      <p style={{ color: "#6B7280" }}>{data.formattedDate}</p>
-      {data.direction && (
-        <p style={{ color: data.direction === "up" ? "#059669" : "#DC2626" }}>
-          {data.direction === "up" ? "+" : ""}{data.changeDisplay}
-        </p>
-      )}
+    <div className="mb-5" data-testid={`risk-${risk.label.toLowerCase().replace(/\s+/g, "-")}`}>
+      <div className="flex items-center justify-between mb-1.5">
+        <span className="text-sm font-semibold" style={{ color: "#1F2937" }}>{risk.label}</span>
+        <div className="flex items-center gap-1.5">
+          <span className="text-sm font-bold" style={{ color }}>{risk.value} {risk.unit}</span>
+          <span
+            className="text-[11px] font-semibold px-2 py-0.5 rounded-full"
+            style={{ backgroundColor: `${color}18`, color }}
+          >
+            {label}
+          </span>
+        </div>
+      </div>
+
+      <div className="relative h-3 rounded-full overflow-hidden" style={{ backgroundColor: "#F3F4F6" }}>
+        <div
+          className="absolute inset-y-0 left-0 rounded-full"
+          style={{ width: `${lowPct}%`, backgroundColor: "#16A34A", opacity: 0.7 }}
+        />
+        <div
+          className="absolute inset-y-0 rounded-full"
+          style={{ left: `${lowPct}%`, width: `${highPct - lowPct}%`, backgroundColor: "#EAB308", opacity: 0.7 }}
+        />
+        <div
+          className="absolute inset-y-0 rounded-full"
+          style={{ left: `${highPct}%`, right: 0, backgroundColor: "#DC2626", opacity: 0.7 }}
+        />
+
+        <div
+          className="absolute top-1/2 -translate-y-1/2 w-4 h-4 rounded-full border-2"
+          style={{
+            left: `${valuePct}%`,
+            transform: `translate(-50%, -50%)`,
+            backgroundColor: "white",
+            borderColor: color,
+            boxShadow: `0 0 0 2px ${color}40`,
+          }}
+        />
+      </div>
+
+      <div className="flex justify-between mt-1">
+        <span className="text-[10px]" style={{ color: "#9CA3AF" }}>0</span>
+        <span className="text-[10px]" style={{ color: "#9CA3AF" }}>{risk.high * 2.5} {risk.unit}</span>
+      </div>
     </div>
   );
 }
 
-function formatVal(value: number, metric: MetricConfig): string {
-  if (metric.group === "supersaturations" || metric.key === "volume") {
-    return value.toFixed(2);
-  }
-  if (metric.key === "ph") {
-    return value.toFixed(1);
-  }
-  return String(Math.round(value));
+function InfluenceRow({ item }: { item: InfluenceItem }) {
+  const statusColor = getStatusColor(item.status);
+  const statusLabel = getStatusLabel(item.status);
+  const Icon = item.icon;
+
+  return (
+    <div
+      className="flex items-center gap-3 py-3"
+      style={{ borderBottom: "1px solid #F3F4F6" }}
+      data-testid={`influence-${item.id}`}
+    >
+      <div
+        className="w-10 h-10 rounded-xl flex items-center justify-center shrink-0"
+        style={{ backgroundColor: `${statusColor}12` }}
+      >
+        <Icon className="w-5 h-5" style={{ color: statusColor }} />
+      </div>
+
+      <div className="flex-1 min-w-0">
+        <div className="flex items-center gap-1">
+          <span className="text-sm font-semibold" style={{ color: "#1F2937" }}>{item.label}</span>
+          {item.note && (
+            <Info className="w-3.5 h-3.5 shrink-0" style={{ color: "#9CA3AF" }} />
+          )}
+        </div>
+        {item.note && (
+          <p className="text-[11px] mt-0.5" style={{ color: "#9CA3AF" }}>{item.note}</p>
+        )}
+      </div>
+
+      <div className="flex items-center gap-2 shrink-0">
+        <div className="text-right">
+          <p className="text-sm font-bold" style={{ color: "#1F2937" }}>{item.value}</p>
+          <p className="text-[11px] font-medium" style={{ color: statusColor }}>{statusLabel}</p>
+        </div>
+        <ChevronRight className="w-4 h-4" style={{ color: "#D1D5DB" }} />
+      </div>
+    </div>
+  );
 }
 
 export default function TrendsPage() {
-  const [activeMetric, setActiveMetric] = useState("ss_caox");
-  const metricConfig = METRICS.find((m) => m.key === activeMetric)!;
-
-  const { data: labData, isLoading } = useQuery<LabData>({
-    queryKey: ["/api/labs", activeMetric],
-  });
-
-  const chartData = labData?.dataPoints.map((dp, i, arr) => {
-    const prev = i > 0 ? arr[i - 1].value : null;
-    const d = new Date(dp.date);
-    const value = dp.value / 100;
-    const prevVal = prev !== null ? prev / 100 : null;
-    return {
-      date: d.toLocaleDateString("en-US", { month: "short", day: "numeric" }),
-      formattedDate: d.toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" }),
-      value,
-      displayValue: formatVal(value, metricConfig),
-      unit: labData.unit,
-      outOfRange: value < labData.targetMin || value > labData.targetMax,
-      direction: prevVal !== null ? (value > prevVal ? "up" : value < prevVal ? "down" : null) : null,
-      change: prevVal !== null ? value - prevVal : 0,
-      changeDisplay: prevVal !== null ? (value - prevVal > 0 ? "+" : "") + formatVal(value - prevVal, metricConfig) : "",
-    };
-  }) || [];
-
-  const annotationType = labData?.annotation?.toLowerCase().includes("alert")
-    ? "alert"
-    : labData?.annotation?.toLowerCase().includes("caution") || labData?.annotation?.toLowerCase().includes("warning")
-    ? "warning"
-    : "info";
-
-  const activeGroup = metricConfig.group;
-
   return (
-    <div className="flex flex-col h-full overflow-y-auto">
-      <div className="px-4 pt-4 pb-1">
-        {METRIC_GROUPS.map((group) => {
-          const groupMetrics = METRICS.filter((m) => m.group === group.id);
-          return (
-            <div key={group.id} className="mb-3">
-              <p
-                className="text-[11px] font-bold uppercase tracking-wider mb-1.5"
-                style={{ color: "#9CA3AF" }}
-              >
-                {group.label}
-              </p>
-              <div className="flex gap-1.5 flex-wrap">
-                {groupMetrics.map((m) => (
-                  <button
-                    key={m.key}
-                    onClick={() => setActiveMetric(m.key)}
-                    className="h-8 px-3 rounded-full text-[13px] font-medium transition-all"
-                    style={{
-                      backgroundColor: activeMetric === m.key ? "#2563EB" : "white",
-                      color: activeMetric === m.key ? "white" : "#1E3A5F",
-                      border: activeMetric === m.key ? "none" : "1px solid #E5E7EB",
-                    }}
-                    data-testid={`pill-${m.key}`}
-                  >
-                    {m.label}
-                  </button>
-                ))}
-              </div>
-            </div>
-          );
-        })}
+    <div className="flex flex-col h-full overflow-y-auto" data-testid="trends-page">
+      <div className="px-4 pt-5 pb-4">
+        <h2 className="text-lg font-bold mb-1" style={{ color: "#1E3A5F" }}>
+          Your Stone Risk
+        </h2>
+        <p className="text-[13px] mb-4" style={{ color: "#6B7280" }}>
+          Current supersaturation levels from your latest labs
+        </p>
+
+        <div
+          className="rounded-xl p-4"
+          style={{ backgroundColor: "#FAFAFA", border: "1px solid #F0F0F0" }}
+        >
+          {MOCK_RISKS.map((risk) => (
+            <RiskBar key={risk.label} risk={risk} />
+          ))}
+
+          <div className="flex items-start gap-2 mt-1 pt-3" style={{ borderTop: "1px solid #E5E7EB" }}>
+            <Info className="w-3.5 h-3.5 mt-0.5 shrink-0" style={{ color: "#9CA3AF" }} />
+            <p className="text-[11px] leading-relaxed" style={{ color: "#9CA3AF" }}>
+              Supersaturation measures how likely minerals are to crystallize. Lower is better.
+            </p>
+          </div>
+        </div>
       </div>
 
-      {isLoading ? (
-        <div className="flex items-center justify-center py-20">
-          <div className="w-8 h-8 border-2 border-t-transparent rounded-full animate-spin" style={{ borderColor: "#2563EB", borderTopColor: "transparent" }} />
-        </div>
-      ) : !labData || chartData.length === 0 ? (
-        <div className="flex flex-col items-center justify-center flex-1 px-8 text-center">
-          <div className="w-16 h-16 rounded-full flex items-center justify-center mb-4" style={{ backgroundColor: "#EFF6FF" }}>
-            <Activity className="w-8 h-8" style={{ color: "#2563EB" }} />
-          </div>
-          <h3 className="text-2xl font-semibold mb-4" style={{ color: "#1F2937" }}>No lab data yet</h3>
-          <p className="text-base mb-6 max-w-[280px] leading-relaxed" style={{ color: "#4B5563" }}>
-            Sync your health records or text a photo of your lab results to your Stone agent to get started.
-          </p>
-          <a
-            href="#records"
-            className="inline-flex items-center justify-center h-11 px-6 rounded-md text-base font-semibold text-white transition-colors"
-            style={{ backgroundColor: "#2563EB" }}
-            data-testid="button-go-records"
-          >
-            Go to Records
-          </a>
-        </div>
-      ) : (
-        <div className="px-4 space-y-4 pb-6">
-          <div className="flex items-center justify-between mb-1">
-            <h3 className="text-base font-semibold" style={{ color: "#1F2937" }}>
-              {metricConfig.label}
-            </h3>
-            {chartData.length > 0 && (
-              <span
-                className="text-sm font-bold"
-                style={{
-                  color: chartData[chartData.length - 1].outOfRange ? "#DC2626" : "#059669",
-                }}
-                data-testid="text-latest-value"
-              >
-                {chartData[chartData.length - 1].displayValue} {metricConfig.unit}
-              </span>
-            )}
-          </div>
+      <div className="px-4 pb-6">
+        <h2 className="text-lg font-bold mb-1" style={{ color: "#1E3A5F" }}>
+          Things You Can Influence
+        </h2>
+        <p className="text-[13px] mb-3" style={{ color: "#6B7280" }}>
+          These factors affect your stone risk — small changes make a big difference
+        </p>
 
-          <div
-            className="rounded-xl p-4"
-            style={{ border: "1px solid #F3F4F6" }}
-          >
-            <ResponsiveContainer width="100%" height={260}>
-              <LineChart data={chartData} margin={{ top: 10, right: 10, bottom: 5, left: -10 }}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#F3F4F6" vertical={false} />
-                {labData && (
-                  <ReferenceArea
-                    y1={labData.targetMin}
-                    y2={labData.targetMax}
-                    fill="rgba(5, 150, 105, 0.12)"
-                    strokeOpacity={0}
-                  />
-                )}
-                <XAxis
-                  dataKey="date"
-                  tick={{ fill: "#6B7280", fontSize: 12 }}
-                  axisLine={false}
-                  tickLine={false}
-                />
-                <YAxis
-                  tick={{ fill: "#6B7280", fontSize: 12 }}
-                  axisLine={false}
-                  tickLine={false}
-                  width={50}
-                  label={metricConfig.unit ? {
-                    value: metricConfig.unit,
-                    position: "insideTopLeft",
-                    offset: 0,
-                    style: { fill: "#9CA3AF", fontSize: 11 },
-                  } : undefined}
-                />
-                <Tooltip content={<CustomTooltip />} />
-                <Line
-                  type="monotone"
-                  dataKey="value"
-                  stroke="#2563EB"
-                  strokeWidth={2.5}
-                  dot={(props: any) => {
-                    const { cx, cy, payload } = props;
-                    return (
-                      <circle
-                        key={`${cx}-${cy}`}
-                        cx={cx}
-                        cy={cy}
-                        r={payload.outOfRange ? 5 : 4}
-                        fill={payload.outOfRange ? "#DC2626" : "#2563EB"}
-                        stroke="white"
-                        strokeWidth={2}
-                        style={{ cursor: "pointer" }}
-                      />
-                    );
-                  }}
-                  activeDot={{
-                    r: 6,
-                    stroke: "white",
-                    strokeWidth: 2,
-                    style: { cursor: "pointer", filter: "drop-shadow(0 0 4px rgba(37, 99, 235, 0.3))" },
-                  }}
-                />
-              </LineChart>
-            </ResponsiveContainer>
-          </div>
-
-          {labData?.annotation && (
-            <div
-              className="rounded-md p-4"
-              style={{
-                backgroundColor: annotationType === "alert" ? "#FEE2E2" : annotationType === "warning" ? "#FEF3C7" : "#F0F9FF",
-                borderLeft: `4px solid ${annotationType === "alert" ? "#DC2626" : annotationType === "warning" ? "#D97706" : "#2563EB"}`,
-                borderRadius: "0 8px 8px 0",
-              }}
-            >
-              <p className="text-sm leading-relaxed" style={{ color: "#1F2937" }}>
-                {labData.annotation}
-              </p>
-            </div>
-          )}
-
-          {labData?.interventions && labData.interventions.length > 0 && (
-            <div>
-              <h4 className="text-xs font-semibold uppercase tracking-wide mb-3" style={{ color: "#6B7280" }}>
-                Timeline
-              </h4>
-              <div className="flex gap-6 overflow-x-auto pb-2" style={{ scrollSnapType: "x mandatory" }}>
-                {labData.interventions.map((iv, i) => (
-                  <div key={i} className="flex flex-col items-center shrink-0" style={{ scrollSnapAlign: "start" }}>
-                    <div className="w-3 h-3 rounded-full mb-2" style={{ backgroundColor: "#2563EB", border: "2px solid white" }} />
-                    <p className="text-xs font-medium text-center max-w-[120px]" style={{ color: "#1F2937" }}>
-                      {iv.label}
-                    </p>
-                    <p className="text-[11px] mt-0.5" style={{ color: "#6B7280" }}>
-                      {new Date(iv.date).toLocaleDateString("en-US", { month: "long", year: "numeric" })}
-                    </p>
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
+        <div className="rounded-xl px-4" style={{ backgroundColor: "white", border: "1px solid #F0F0F0" }}>
+          {MOCK_INFLUENCES.map((item) => (
+            <InfluenceRow key={item.id} item={item} />
+          ))}
         </div>
-      )}
+
+        <p className="text-[11px] mt-3 px-1" style={{ color: "#9CA3AF" }}>
+          *Reducing dietary calcium can actually increase stone risk. Talk to your doctor before making changes.
+        </p>
+      </div>
     </div>
   );
 }
